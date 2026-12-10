@@ -1,2 +1,3 @@
-# Never upload local settings/keys to Vercel
+# Never upload local settings/keys (or local builds that contain them) to Vercel
 .env*
+.next
