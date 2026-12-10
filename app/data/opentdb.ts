@@ -1,4 +1,10 @@
-import type { Question } from "./questions";
+// One quiz question. `correctIndex` is the position (0–3) of the right
+// answer in `answers`.
+export type Question = {
+  question: string;
+  answers: string[];
+  correctIndex: number;
+};
 
 // Open Trivia DB settings. Change CATEGORY to use another topic.
 // Full list: https://opentdb.com/api_category.php  (21 = Sports, 28 = Vehicles)
@@ -9,7 +15,9 @@ const API_URL =
   `https://opentdb.com/api.php?amount=${AMOUNT}&category=${CATEGORY}` +
   `&type=multiple&encode=url3986`;
 
-// The API only allows 1 request every 5 seconds. Code 5 means "too fast".
+// Codes the API sends back in `response_code`:
+// 0 = OK, 1 = no questions found, 5 = too many requests (1 per 5 seconds).
+const NO_RESULTS = 1;
 const RATE_LIMITED = 5;
 const WAIT_MS = 5500;
 
@@ -53,12 +61,17 @@ async function request(attempt: number): Promise<Question[]> {
     await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
     return request(attempt + 1);
   }
+  if (data.response_code === NO_RESULTS) {
+    return []; // the app shows its "empty" face
+  }
   if (data.response_code !== 0) {
     throw new Error(`Open Trivia DB error code ${data.response_code}`);
   }
   return data.results.map(toQuestion);
 }
 
+// Returns the questions, or [] if none came back. Throws if the request fails
+// (the app then shows its "error" face).
 // Shares one request if it is asked for twice at once (React does this in
 // development), so we don't trip the 5-second limit.
 let inFlight: Promise<Question[]> | null = null;

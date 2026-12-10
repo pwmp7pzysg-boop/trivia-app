@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { backupQuestions, type Question } from "../data/questions";
-import { fetchQuestions } from "../data/opentdb";
+import { AMOUNT, fetchQuestions, type Question } from "../data/opentdb";
 import ScoreBar from "./ScoreBar";
 import QuestionCard from "./QuestionCard";
 import AnswerButton, { type AnswerState } from "./AnswerButton";
@@ -15,31 +14,27 @@ export default function Quiz() {
   const [selected, setSelected] = useState<number | null>(null); // answer picked, or null
   const [finished, setFinished] = useState(false);
   const [questions, setQuestions] = useState<Question[] | null>(null); // null = loading
-  const [usingBackup, setUsingBackup] = useState(false);
-  const [round, setRound] = useState(0); // goes up on Play again to load new questions
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [round, setRound] = useState(0); // goes up on Play again / Try again to load new questions
 
   // Load fresh questions from Open Trivia DB at the start of every round.
-  // If that fails (no internet, API down), use the built-in backup questions.
   useEffect(() => {
     let ignore = false;
     fetchQuestions()
       .then((loaded) => {
-        if (ignore) return;
-        setQuestions(loaded);
-        setUsingBackup(false);
+        if (!ignore) setQuestions(loaded); // may be [] → "empty" face
       })
       .catch((error) => {
         if (ignore) return;
-        console.warn("Using backup questions:", error);
-        setQuestions(backupQuestions);
-        setUsingBackup(true);
+        console.warn("Could not load questions:", error);
+        setLoadFailed(true); // → "error" face
       });
     return () => {
       ignore = true;
     };
   }, [round]);
 
-  const total = questions?.length ?? 5;
+  const total = questions?.length || AMOUNT;
   const question = questions?.[current];
 
   function selectAnswer(index: number) {
@@ -62,6 +57,7 @@ export default function Quiz() {
 
   function playAgain() {
     setQuestions(null); // show "loading" until the new questions arrive
+    setLoadFailed(false);
     setRound((r) => r + 1);
     setCurrent(0);
     setScore(0);
@@ -109,17 +105,36 @@ export default function Quiz() {
       <main className="card">
         {finished ? (
           <ResultView score={score} total={total} onPlayAgain={playAgain} />
+        ) : loadFailed ? (
+          // Error face: the request failed
+          <div className="status-face" role="alert">
+            <span className="status-emoji" aria-hidden="true">🚧</span>
+            <h2>Oops, we spun out!</h2>
+            <p>We couldn&apos;t get the questions. Check your internet and try again.</p>
+            <button type="button" className="primary-button" onClick={playAgain} autoFocus>
+              Try again
+            </button>
+          </div>
+        ) : questions === null ? (
+          // Loading face: questions are on the way
+          <div className="status-face" role="status">
+            <span className="status-emoji loading-car" aria-hidden="true">🏎️</span>
+            <h2>Warming up the tyres…</h2>
+            <p>Getting your questions.</p>
+          </div>
         ) : !question ? (
-          <div className="loading" role="status">
-            <span className="loading-car" aria-hidden="true">🏎️</span>
-            <p>Loading questions…</p>
+          // Empty face: the server answered, but with no questions
+          <div className="status-face" role="status">
+            <span className="status-emoji" aria-hidden="true">🏁</span>
+            <h2>Empty grid!</h2>
+            <p>No questions came back this time. Try again for a new set.</p>
+            <button type="button" className="primary-button" onClick={playAgain} autoFocus>
+              Try again
+            </button>
           </div>
         ) : (
           // `key` makes each new question "pop in" with an animation
           <div className="card-inner" key={`${round}-${current}`}>
-            {usingBackup && (
-              <p className="backup-note">Couldn&apos;t reach Open Trivia DB, so here are our F1 backup questions.</p>
-            )}
             <QuestionCard question={question.question} number={current + 1} total={total} />
 
             <div className="answers">
