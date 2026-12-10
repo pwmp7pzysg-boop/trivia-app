@@ -16,7 +16,7 @@ export default function AnswerButton({ label, keyNumber, state, onSelect }: Answ
   return (
     <button
       type="button"
-      className={`answer answer-${state}`}
+      className={`answer answer-color-${keyNumber} answer-${state}`}
       onClick={onSelect}
       disabled={state !== "normal"}
     >

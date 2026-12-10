@@ -8,10 +8,10 @@ export default function ScoreBar({ score, total }: ScoreBarProps) {
   return (
     <header className="score-bar">
       <span className="brand">
-        <span className="brand-accent">F1</span> Trivia
+        <span className="brand-car" aria-hidden="true">🏎️</span> F1 Trivia
       </span>
       <span className="score" aria-live="polite">
-        Score: {score} / {total}
+        Score: <span key={score} className="score-pop">{score}</span> / {total}
       </span>
     </header>
   );

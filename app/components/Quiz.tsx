@@ -67,13 +67,24 @@ export default function Quiz() {
 
   return (
     <div className="page">
+      {/* Decorations only: floating clouds and bubbles behind the quiz */}
+      <div className="sky" aria-hidden="true">
+        <div className="cloud cloud-1" />
+        <div className="cloud cloud-2" />
+        <div className="cloud cloud-3" />
+        <div className="bubble bubble-1" />
+        <div className="bubble bubble-2" />
+        <div className="bubble bubble-3" />
+      </div>
+
       <ScoreBar score={score} total={total} />
 
       <main className="card">
         {finished ? (
           <ResultView score={score} total={total} onPlayAgain={playAgain} />
         ) : (
-          <>
+          // `key` makes each new question "pop in" with an animation
+          <div className="card-inner" key={current}>
             <QuestionCard question={question.question} number={current + 1} total={total} />
 
             <div className="answers">
@@ -102,7 +113,7 @@ export default function Quiz() {
                 </>
               )}
             </div>
-          </>
+          </div>
         )}
       </main>
     </div>

@@ -12,7 +12,9 @@ export default function QuestionCard({ question, number, total }: QuestionCardPr
         Question {number} of {total}
       </p>
       <div className="progress-track">
-        <div className="progress-fill" style={{ width: `${(number / total) * 100}%` }} />
+        <div className="progress-fill" style={{ width: `${(number / total) * 100}%` }}>
+          <span className="progress-car" aria-hidden="true">🏎️</span>
+        </div>
       </div>
       <h2 className="question-text">{question}</h2>
     </div>
