@@ -1,14 +1,14 @@
-// All quiz questions live here. To swap them, edit this list.
-// Each question needs exactly 4 answers; `correctIndex` is the position
-// (0, 1, 2 or 3) of the right answer in the `answers` list.
+// Backup questions: used only if Open Trivia DB can't be reached
+// (see opentdb.ts). Each question needs exactly 4 answers; `correctIndex`
+// is the position (0, 1, 2 or 3) of the right answer in the `answers` list.
 
 export type Question = {
   question: string;
-  answers: [string, string, string, string];
+  answers: string[];
   correctIndex: number;
 };
 
-export const questions: Question[] = [
+export const backupQuestions: Question[] = [
   {
     question: "In which year was the first Formula 1 World Championship race held?",
     answers: ["1946", "1950", "1958", "1962"],

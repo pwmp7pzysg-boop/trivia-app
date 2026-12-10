@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { questions } from "../data/questions";
+import { backupQuestions, type Question } from "../data/questions";
+import { fetchQuestions } from "../data/opentdb";
 import ScoreBar from "./ScoreBar";
 import QuestionCard from "./QuestionCard";
 import AnswerButton, { type AnswerState } from "./AnswerButton";
@@ -13,12 +14,36 @@ export default function Quiz() {
   const [score, setScore] = useState(0);
   const [selected, setSelected] = useState<number | null>(null); // answer picked, or null
   const [finished, setFinished] = useState(false);
+  const [questions, setQuestions] = useState<Question[] | null>(null); // null = loading
+  const [usingBackup, setUsingBackup] = useState(false);
+  const [round, setRound] = useState(0); // goes up on Play again to load new questions
 
-  const total = questions.length;
-  const question = questions[current];
+  // Load fresh questions from Open Trivia DB at the start of every round.
+  // If that fails (no internet, API down), use the built-in backup questions.
+  useEffect(() => {
+    let ignore = false;
+    fetchQuestions()
+      .then((loaded) => {
+        if (ignore) return;
+        setQuestions(loaded);
+        setUsingBackup(false);
+      })
+      .catch((error) => {
+        if (ignore) return;
+        console.warn("Using backup questions:", error);
+        setQuestions(backupQuestions);
+        setUsingBackup(true);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [round]);
+
+  const total = questions?.length ?? 5;
+  const question = questions?.[current];
 
   function selectAnswer(index: number) {
-    if (selected !== null) return; // already answered: ignore extra clicks
+    if (!question || selected !== null) return; // already answered: ignore extra clicks
     setSelected(index);
     if (index === question.correctIndex) {
       setScore((s) => s + 1); // score only goes up when right
@@ -36,6 +61,8 @@ export default function Quiz() {
   }
 
   function playAgain() {
+    setQuestions(null); // show "loading" until the new questions arrive
+    setRound((r) => r + 1);
     setCurrent(0);
     setScore(0);
     setSelected(null);
@@ -43,7 +70,7 @@ export default function Quiz() {
   }
 
   function stateFor(index: number): AnswerState {
-    if (selected === null) return "normal";
+    if (!question || selected === null) return "normal";
     if (index === question.correctIndex) return "correct";
     if (index === selected) return "wrong";
     return "locked";
@@ -52,7 +79,7 @@ export default function Quiz() {
   // Keyboard: 1–4 picks an answer, Enter goes to Next.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (finished) return;
+      if (finished || !question) return;
       const n = Number(event.key);
       if (n >= 1 && n <= 4) {
         selectAnswer(n - 1);
@@ -82,15 +109,23 @@ export default function Quiz() {
       <main className="card">
         {finished ? (
           <ResultView score={score} total={total} onPlayAgain={playAgain} />
+        ) : !question ? (
+          <div className="loading" role="status">
+            <span className="loading-car" aria-hidden="true">🏎️</span>
+            <p>Loading questions…</p>
+          </div>
         ) : (
           // `key` makes each new question "pop in" with an animation
-          <div className="card-inner" key={current}>
+          <div className="card-inner" key={`${round}-${current}`}>
+            {usingBackup && (
+              <p className="backup-note">Couldn&apos;t reach Open Trivia DB, so here are our F1 backup questions.</p>
+            )}
             <QuestionCard question={question.question} number={current + 1} total={total} />
 
             <div className="answers">
               {question.answers.map((answer, index) => (
                 <AnswerButton
-                  key={answer}
+                  key={index}
                   label={answer}
                   keyNumber={index + 1}
                   state={stateFor(index)}
