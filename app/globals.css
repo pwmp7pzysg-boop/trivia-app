@@ -624,3 +624,75 @@ body {
 .loading-car {
   animation: vroom 0.6s ease-in-out infinite;
 }
+
+/* ---------- Mode tabs (Live / AI) ---------- */
+.mode-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: 24px;
+  background: #f1e9ff;
+  border-radius: 999px;
+}
+.mode-tab {
+  flex: 1;
+  padding: 10px 16px;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.mode-tab:hover {
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+.mode-tab.active {
+  color: #fff;
+  background: var(--purple);
+  box-shadow: 0 4px 0 var(--purple-edge);
+}
+
+/* ---------- AI topic box ---------- */
+.topic-input {
+  width: 100%;
+  max-width: 460px;
+  padding: 16px 22px;
+  font-family: inherit;
+  font-size: 1.25rem;
+  color: var(--ink);
+  background: #f7f3ff;
+  border: 3px solid #e2d6ff;
+  border-radius: 999px;
+  outline: none;
+  margin-bottom: 8px;
+}
+.topic-input:focus {
+  border-color: var(--purple);
+  background: #fff;
+}
+.primary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.topic-chip {
+  display: inline-block;
+  margin: 0 0 10px 8px;
+  padding: 6px 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--blue-edge);
+  background: #e6f1ff;
+  border-radius: 999px;
+}
+.status-code {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  opacity: 0.8;
+}

@@ -1,0 +1,2 @@
+# Never upload local settings/keys to Vercel
+.env*

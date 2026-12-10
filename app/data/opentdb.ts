@@ -1,10 +1,5 @@
-// One quiz question. `correctIndex` is the position (0–3) of the right
-// answer in `answers`.
-export type Question = {
-  question: string;
-  answers: string[];
-  correctIndex: number;
-};
+// Live mode: questions from Open Trivia DB (opentdb.com).
+import { LoadError, makeQuestion, type Question, type RawQuestion } from "./question";
 
 // Open Trivia DB settings. Change CATEGORY to use another topic.
 // Full list: https://opentdb.com/api_category.php  (21 = Sports, 28 = Vehicles)
@@ -21,35 +16,19 @@ const NO_RESULTS = 1;
 const RATE_LIMITED = 5;
 const WAIT_MS = 5500;
 
-type ApiResult = {
-  question: string;
-  correct_answer: string;
-  incorrect_answers: string[];
-};
-
 type ApiResponse = {
   response_code: number;
-  results: ApiResult[];
+  results: RawQuestion[];
 };
 
-function shuffle<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-// Turns one API result into our Question shape, with answers in random order.
-function toQuestion(result: ApiResult): Question {
-  const correct = decodeURIComponent(result.correct_answer);
-  const answers = shuffle([correct, ...result.incorrect_answers.map(decodeURIComponent)]);
-  return {
+// The text arrives URL-encoded (so quotes don't turn into &quot;): decode it,
+// then shuffle the answers.
+function toQuestion(result: RawQuestion): Question {
+  return makeQuestion({
     question: decodeURIComponent(result.question),
-    answers,
-    correctIndex: answers.indexOf(correct),
-  };
+    correct_answer: decodeURIComponent(result.correct_answer),
+    incorrect_answers: result.incorrect_answers.map(decodeURIComponent),
+  });
 }
 
 async function request(attempt: number): Promise<Question[]> {
@@ -64,13 +43,13 @@ async function request(attempt: number): Promise<Question[]> {
     return request(attempt + 1);
   }
 
-  if (!data) throw new Error(`Open Trivia DB replied ${response.status}`);
-  if (tooMany) throw new Error("Still too many requests after waiting");
+  if (!data) throw new LoadError("Open Trivia DB failed", String(response.status));
+  if (tooMany) throw new LoadError("Still too many requests after waiting", "429");
   if (data.response_code === NO_RESULTS) {
     return []; // the app shows its "empty" face
   }
   if (data.response_code !== 0) {
-    throw new Error(`Open Trivia DB error code ${data.response_code}`);
+    throw new LoadError("Open Trivia DB error", `code ${data.response_code}`);
   }
   return data.results.map(toQuestion);
 }
