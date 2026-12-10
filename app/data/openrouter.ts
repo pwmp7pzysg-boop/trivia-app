@@ -8,7 +8,7 @@ const MODEL = process.env.NEXT_PUBLIC_OPENROUTER_MODEL;
 
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const AMOUNT = 5;
-const TIMEOUT_MS = 60_000; // free models can be slow; give up after 1 minute
+const TIMEOUT_MS = 120_000; // free models can be slow (often 30–60 s); give up after 2 minutes
 
 // The hidden instructions. The player never sees these; they're sent with
 // every topic so the model answers in the exact shape the game needs.
@@ -106,10 +106,19 @@ async function request(topic: string): Promise<Question[]> {
     throw new LoadError("OpenRouter said no", String(response.status));
   }
 
-  const data = await response.json().catch(() => null);
+  // The reply can still be arriving when the time limit runs out, so reading
+  // it can time out too: report that as "timeout", not as an empty reply.
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    throw new LoadError("Could not read the AI's reply", timedOut ? "timeout" : "messy reply");
+  }
   const text: unknown = data?.choices?.[0]?.message?.content;
   // Sometimes OpenRouter answers 200 but puts an error inside the reply.
   if (!isText(text)) {
+    console.warn("AI reply had no text:", data);
     throw new LoadError("Empty reply from the AI", String(data?.error?.code ?? "empty reply"));
   }
 

@@ -182,7 +182,7 @@ export default function Quiz() {
         <StatusFace
           emoji="✍️"
           title="Writing your questions…"
-          text={`The AI is writing 5 questions about “${aiTopic}”. This can take up to a minute.`}
+          text={`The AI is writing 5 questions about “${aiTopic}”. This can take up to a minute or two.`}
           spinning
         />
       );
