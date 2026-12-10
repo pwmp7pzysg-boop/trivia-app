@@ -54,13 +54,18 @@ function toQuestion(result: ApiResult): Question {
 
 async function request(attempt: number): Promise<Question[]> {
   const response = await fetch(API_URL);
-  if (!response.ok) throw new Error(`Open Trivia DB replied ${response.status}`);
-  const data: ApiResponse = await response.json();
+  const data: ApiResponse | null = response.ok ? await response.json() : null;
 
-  if (data.response_code === RATE_LIMITED && attempt < 2) {
+  // "Too many requests" can arrive as HTTP status 429 or as response_code 5.
+  // Either way: wait a few seconds and try again by ourselves (up to 2 times).
+  const tooMany = response.status === 429 || data?.response_code === RATE_LIMITED;
+  if (tooMany && attempt < 2) {
     await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
     return request(attempt + 1);
   }
+
+  if (!data) throw new Error(`Open Trivia DB replied ${response.status}`);
+  if (tooMany) throw new Error("Still too many requests after waiting");
   if (data.response_code === NO_RESULTS) {
     return []; // the app shows its "empty" face
   }
